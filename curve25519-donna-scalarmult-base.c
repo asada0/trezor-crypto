@@ -1,6 +1,7 @@
 #include "ed25519-donna.h"
 #include "ed25519.h"
 #include "memzero.h"
+#include "alloc_fail.h"
 
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"
@@ -24,7 +25,7 @@ typedef struct {
 
 void curve25519_scalarmult_donna(curve25519_key mypublic, const curve25519_key n, const curve25519_key basepoint) {
 	curve25519_scalarmult_donna_ws_t *ws = (curve25519_scalarmult_donna_ws_t *)PSRAM_ALLOC(sizeof(curve25519_scalarmult_donna_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 	size_t bit, lastbit;
 	int32_t i;
 

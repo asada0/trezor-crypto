@@ -1,5 +1,6 @@
 #include "ed25519-donna.h"
 #include "memzero.h"
+#include "alloc_fail.h"
 
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"
@@ -53,7 +54,7 @@ typedef struct { bignum25519 a,b,c; } ge25519_double_p1p1_ws_t;
 
 void ge25519_double_p1p1(ge25519_p1p1 *r, const ge25519 *p) {
 	ge25519_double_p1p1_ws_t *ws = (ge25519_double_p1p1_ws_t *)PSRAM_ALLOC(sizeof(ge25519_double_p1p1_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 
 	curve25519_square(ws->a, p->x);
 	curve25519_square(ws->b, p->y);
@@ -77,7 +78,7 @@ void ge25519_nielsadd2_p1p1(ge25519_p1p1 *r, const ge25519 *p, const ge25519_nie
 	const bignum25519 *qb = (const bignum25519 *)q;
 	bignum25519 *rb = (bignum25519 *)r;
 	ge25519_nielsadd2_p1p1_ws_t *ws = (ge25519_nielsadd2_p1p1_ws_t *)PSRAM_ALLOC(sizeof(ge25519_nielsadd2_p1p1_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 
 	curve25519_sub(ws->a, p->y, p->x);
 	curve25519_add(ws->b, p->y, p->x);
@@ -102,7 +103,7 @@ void ge25519_pnielsadd_p1p1(ge25519_p1p1 *r, const ge25519 *p, const ge25519_pni
 	const bignum25519 *qb = (const bignum25519 *)q;
 	bignum25519 *rb = (bignum25519 *)r;
 	ge25519_pnielsadd_p1p1_ws_t *ws = (ge25519_pnielsadd_p1p1_ws_t *)PSRAM_ALLOC(sizeof(ge25519_pnielsadd_p1p1_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 
 	curve25519_sub(ws->a, p->y, p->x);
 	curve25519_add(ws->b, p->y, p->x);
@@ -123,7 +124,7 @@ void ge25519_pnielsadd_p1p1(ge25519_p1p1 *r, const ge25519 *p, const ge25519_pni
 
 void ge25519_double_partial(ge25519 *r, const ge25519 *p) {
 	ge25519_p1p1 *t = (ge25519_p1p1 *)PSRAM_ALLOC(sizeof(ge25519_p1p1));
-	if (!t) return;
+	if (!t) ALLOC_FAIL_ABORT();
 	ge25519_double_p1p1(t, p);
 	ge25519_p1p1_to_partial(r, t);
 	memzero(t, sizeof(*t));
@@ -132,7 +133,7 @@ void ge25519_double_partial(ge25519 *r, const ge25519 *p) {
 
 void ge25519_double(ge25519 *r, const ge25519 *p) {
 	ge25519_p1p1 *t = (ge25519_p1p1 *)PSRAM_ALLOC(sizeof(ge25519_p1p1));
-	if (!t) return;
+	if (!t) ALLOC_FAIL_ABORT();
 	ge25519_double_p1p1(t, p);
 	ge25519_p1p1_to_full(r, t);
 	memzero(t, sizeof(*t));
@@ -143,7 +144,7 @@ typedef struct { bignum25519 a,b,c,e,f,g,h; } ge25519_nielsadd2_ws_t;
 
 void ge25519_nielsadd2(ge25519 *r, const ge25519_niels *q) {
 	ge25519_nielsadd2_ws_t *ws = (ge25519_nielsadd2_ws_t *)PSRAM_ALLOC(sizeof(ge25519_nielsadd2_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 
 	curve25519_sub(ws->a, r->y, r->x);
 	curve25519_add(ws->b, r->y, r->x);
@@ -168,7 +169,7 @@ typedef struct { bignum25519 a,b,c,x,y,z,t; } ge25519_pnielsadd_ws_t;
 
 void ge25519_pnielsadd(ge25519_pniels *r, const ge25519 *p, const ge25519_pniels *q) {
 	ge25519_pnielsadd_ws_t *ws = (ge25519_pnielsadd_ws_t *)PSRAM_ALLOC(sizeof(ge25519_pnielsadd_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 
 	curve25519_sub(ws->a, p->y, p->x);
 	curve25519_add(ws->b, p->y, p->x);
@@ -203,7 +204,7 @@ typedef struct { bignum25519 tx, ty, zi; unsigned char parity[32]; } ge25519_pac
 
 void ge25519_pack(unsigned char r[32], const ge25519 *p) {
 	ge25519_pack_ws_t *ws = (ge25519_pack_ws_t *)PSRAM_ALLOC(sizeof(ge25519_pack_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 	curve25519_recip(ws->zi, p->z);
 	curve25519_mul(ws->tx, p->x, ws->zi);
 	curve25519_mul(ws->ty, p->y, ws->zi);
@@ -307,7 +308,7 @@ typedef struct {
 /* computes [s1]p1 + [s2]base */
 void ge25519_double_scalarmult_vartime(ge25519 *r, const ge25519 *p1, const bignum256modm s1, const bignum256modm s2) {
 	ge25519_double_scalarmult_vartime_ws_t *ws = (ge25519_double_scalarmult_vartime_ws_t *)PSRAM_ALLOC(sizeof(ge25519_double_scalarmult_vartime_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 	int32_t i;
 
 	contract256_slidingwindow_modm(ws->slide1, s1, S1_SWINDOWSIZE);
@@ -444,7 +445,7 @@ typedef struct {
 void ge25519_scalarmult(ge25519 *r, const ge25519 *p1, const bignum256modm s1) {
 	signed char slide1[64];
 	ge25519_scalarmult_ws_t *ws = (ge25519_scalarmult_ws_t *)PSRAM_ALLOC(sizeof(ge25519_scalarmult_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 	int32_t i;
 
 	contract256_window4_modm(slide1, s1);
@@ -485,7 +486,7 @@ void ge25519_scalarmult_base_choose_niels(ge25519_niels *t, const uint8_t table[
 
 	/* ysubx, xaddy, t2d in packed form. initialize to ysubx = 1, xaddy = 1, t2d = 0 */
 	uint8_t *packed = (uint8_t *)PSRAM_ALLOC(96);
-	if (!packed) return;
+	if (!packed) ALLOC_FAIL_ABORT();
 	memset(packed, 0, 96);
 	packed[0] = 1;
 	packed[32] = 1;
@@ -511,7 +512,7 @@ void ge25519_scalarmult_base_niels(ge25519 *r, const uint8_t basepoint_table[256
 	signed char b[64];
 	uint32_t i;
 	ge25519_niels *t = (ge25519_niels *)PSRAM_ALLOC(sizeof(ge25519_niels));
-	if (!t) return;
+	if (!t) ALLOC_FAIL_ABORT();
 
 	contract256_window4_modm(b, s);
 

@@ -40,6 +40,7 @@
 #include "bip39_english.h"
 #include "options.h"
 #include "memzero.h"
+#include "alloc_fail.h"
 
 #if USE_BIP39_CACHE
 
@@ -271,8 +272,7 @@ void mnemonic_to_seed(const char *mnemonic, const char *passphrase, uint8_t seed
 	mnemonic_to_seed_ws_t *ws = (mnemonic_to_seed_ws_t *)PSRAM_ALLOC(sizeof(mnemonic_to_seed_ws_t));
 	if (!ws) {
 		memzero(salt, sizeof(salt));
-		memzero(seed, 512 / 8);
-		return;
+		ALLOC_FAIL_ABORT();
 	}
 	pbkdf2_hmac_sha512_Init(&ws->pctx, (const uint8_t *)mnemonic, strlen(mnemonic), salt, passphraselen + 8);
 	if (progress_callback) {

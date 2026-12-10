@@ -26,6 +26,7 @@
 #include "hmac.h"
 #include "sha2.h"
 #include "memzero.h"
+#include "alloc_fail.h"
 
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"
@@ -90,7 +91,7 @@ void pbkdf2_hmac_sha256_Final(PBKDF2_HMAC_SHA256_CTX *pctx, uint8_t *key)
 void pbkdf2_hmac_sha256(const uint8_t *pass, int passlen, const uint8_t *salt, int saltlen, uint32_t iterations, uint8_t *key)
 {
 	PBKDF2_HMAC_SHA256_CTX *pctx = (PBKDF2_HMAC_SHA256_CTX *)PSRAM_ALLOC(sizeof(PBKDF2_HMAC_SHA256_CTX));
-	if (!pctx) return;
+	if (!pctx) ALLOC_FAIL_ABORT();
 	pbkdf2_hmac_sha256_Init(pctx, pass, passlen, salt, saltlen);
 	pbkdf2_hmac_sha256_Update(pctx, iterations);
 	pbkdf2_hmac_sha256_Final(pctx, key);
@@ -153,7 +154,7 @@ void pbkdf2_hmac_sha512_Final(PBKDF2_HMAC_SHA512_CTX *pctx, uint8_t *key)
 void pbkdf2_hmac_sha512(const uint8_t *pass, int passlen, const uint8_t *salt, int saltlen, uint32_t iterations, uint8_t *key)
 {
 	PBKDF2_HMAC_SHA512_CTX *pctx = (PBKDF2_HMAC_SHA512_CTX *)PSRAM_ALLOC(sizeof(PBKDF2_HMAC_SHA512_CTX));
-	if (!pctx) return;
+	if (!pctx) ALLOC_FAIL_ABORT();
 	pbkdf2_hmac_sha512_Init(pctx, pass, passlen, salt, saltlen);
 	pbkdf2_hmac_sha512_Update(pctx, iterations);
 	pbkdf2_hmac_sha512_Final(pctx, key);

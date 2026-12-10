@@ -27,6 +27,7 @@
 #include "hmac.h"
 #include "options.h"
 #include "memzero.h"
+#include "alloc_fail.h"
 
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"
@@ -41,13 +42,7 @@
 void hmac_sha256_Init(HMAC_SHA256_CTX *hctx, const uint8_t *key, const uint32_t keylen)
 {
 	uint8_t *i_key_pad = (uint8_t *)PSRAM_ALLOC(SHA256_BLOCK_LENGTH);
-	if (!i_key_pad) {
-		/* alloc failed: leave hctx in a defined state so a subsequent
-		 * _Update/_Final does not run on uninitialized memory */
-		memzero(hctx, sizeof(HMAC_SHA256_CTX));
-		sha256_Init(&(hctx->ctx));
-		return;
-	}
+	if (!i_key_pad) ALLOC_FAIL_ABORT();
 	memset(i_key_pad, 0, SHA256_BLOCK_LENGTH);
 	if (keylen > SHA256_BLOCK_LENGTH) {
 		sha256_Raw(key, keylen, i_key_pad);
@@ -82,7 +77,7 @@ void hmac_sha256_Final(HMAC_SHA256_CTX *hctx, uint8_t *hmac)
 void hmac_sha256(const uint8_t *key, const uint32_t keylen, const uint8_t *msg, const uint32_t msglen, uint8_t *hmac)
 {
 	HMAC_SHA256_CTX *hctx = (HMAC_SHA256_CTX *)PSRAM_ALLOC(sizeof(HMAC_SHA256_CTX));
-	if (!hctx) return;
+	if (!hctx) ALLOC_FAIL_ABORT();
 	hmac_sha256_Init(hctx, key, keylen);
 	hmac_sha256_Update(hctx, msg, msglen);
 	hmac_sha256_Final(hctx, hmac);
@@ -98,7 +93,7 @@ typedef struct {
 void hmac_sha256_prepare(const uint8_t *key, const uint32_t keylen, uint32_t *opad_digest, uint32_t *ipad_digest)
 {
 	hmac_sha256_prepare_ws_t *ws = (hmac_sha256_prepare_ws_t *)PSRAM_ALLOC(sizeof(hmac_sha256_prepare_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 
 	memzero(ws->key_pad, sizeof(ws->key_pad));
 	if (keylen > SHA256_BLOCK_LENGTH) {
@@ -133,13 +128,7 @@ void hmac_sha256_prepare(const uint8_t *key, const uint32_t keylen, uint32_t *op
 void hmac_sha512_Init(HMAC_SHA512_CTX *hctx, const uint8_t *key, const uint32_t keylen)
 {
 	uint8_t *i_key_pad = (uint8_t *)PSRAM_ALLOC(SHA512_BLOCK_LENGTH);
-	if (!i_key_pad) {
-		/* alloc failed: leave hctx in a defined state so a subsequent
-		 * _Update/_Final does not run on uninitialized memory */
-		memzero(hctx, sizeof(HMAC_SHA512_CTX));
-		sha512_Init(&(hctx->ctx));
-		return;
-	}
+	if (!i_key_pad) ALLOC_FAIL_ABORT();
 	memset(i_key_pad, 0, SHA512_BLOCK_LENGTH);
 	if (keylen > SHA512_BLOCK_LENGTH) {
 		sha512_Raw(key, keylen, i_key_pad);
@@ -174,7 +163,7 @@ void hmac_sha512_Final(HMAC_SHA512_CTX *hctx, uint8_t *hmac)
 void hmac_sha512(const uint8_t *key, const uint32_t keylen, const uint8_t *msg, const uint32_t msglen, uint8_t *hmac)
 {
 	HMAC_SHA512_CTX *hctx = (HMAC_SHA512_CTX *)PSRAM_ALLOC(sizeof(HMAC_SHA512_CTX));
-	if (!hctx) return;
+	if (!hctx) ALLOC_FAIL_ABORT();
 	hmac_sha512_Init(hctx, key, keylen);
 	hmac_sha512_Update(hctx, msg, msglen);
 	hmac_sha512_Final(hctx, hmac);
@@ -190,7 +179,7 @@ typedef struct {
 void hmac_sha512_prepare(const uint8_t *key, const uint32_t keylen, uint64_t *opad_digest, uint64_t *ipad_digest)
 {
 	hmac_sha512_prepare_ws_t *ws = (hmac_sha512_prepare_ws_t *)PSRAM_ALLOC(sizeof(hmac_sha512_prepare_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 
 	memzero(ws->key_pad, sizeof(ws->key_pad));
 	if (keylen > SHA512_BLOCK_LENGTH) {

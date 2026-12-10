@@ -20,6 +20,7 @@
 #include "ed25519-hash-custom.h"
 
 #include "memzero.h"
+#include "alloc_fail.h"
 
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"
@@ -54,7 +55,7 @@ void
 ED25519_FN(ed25519_publickey) (const ed25519_secret_key sk, ed25519_public_key pk) {
 	bignum256modm a;
 	ge25519 ALIGN(16) *A = (ge25519 *)PSRAM_ALLOC(sizeof(ge25519));
-	if (!A) return;
+	if (!A) ALLOC_FAIL_ABORT();
 	hash_512bits extsk;
 
 	/* A = aB */
@@ -105,7 +106,7 @@ typedef struct {
 void
 ED25519_FN(ed25519_sign) (const unsigned char *m, size_t mlen, const ed25519_secret_key sk, const ed25519_public_key pk, ed25519_signature RS) {
 	ed25519_sign_ws_t *ws = (ed25519_sign_ws_t *)PSRAM_ALLOC(sizeof(ed25519_sign_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 	hash_512bits extsk;
 
 	ed25519_extsk(extsk, sk);
@@ -270,7 +271,7 @@ curve25519_scalarmult_basepoint(curve25519_key pk, const curve25519_key e) {
 	bignum256modm s;
 	bignum25519 ALIGN(16) yplusz, zminusy;
 	ge25519 ALIGN(16) *p = (ge25519 *)PSRAM_ALLOC(sizeof(ge25519));
-	if (!p) return;
+	if (!p) ALLOC_FAIL_ABORT();
 	size_t i;
 
 	/* clamp */

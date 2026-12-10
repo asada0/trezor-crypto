@@ -46,6 +46,7 @@
 #include "secp256k1.h"
 #include "rfc6979.h"
 #include "memzero.h"
+#include "alloc_fail.h"
 
 // Set cp2 = cp1
 void point_copy(const curve_point *cp1, curve_point *cp2)
@@ -481,7 +482,7 @@ void point_multiply(const ecdsa_curve *curve, const bignum256 *k, const curve_po
 
 	int i, j;
 	point_mult_ws_t *ws = (point_mult_ws_t *)PSRAM_ALLOC(sizeof(point_mult_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 	uint32_t *aptr;
 	uint32_t abits;
 	int ashift;
@@ -604,7 +605,7 @@ void scalar_multiply(const ecdsa_curve *curve, const bignum256 *k, curve_point *
 
 	int i, j;
 	scalar_mult_ws_t *ws = (scalar_mult_ws_t *)PSRAM_ALLOC(sizeof(scalar_mult_ws_t));
-	if (!ws) return;
+	if (!ws) ALLOC_FAIL_ABORT();
 	uint32_t is_even = (k->val[0] & 1) - 1;
 	uint32_t lowbits;
 	const bignum256 *prime = &curve->prime;
