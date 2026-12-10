@@ -787,6 +787,7 @@ void sha256_Transform(const sha2_word32* state_in, const sha2_word32* data, sha2
 
 	/* Clean up */
 	a = b = c = d = e = f = g = h = T1 = 0;
+	memzero(W256, sizeof(W256));   /* do not leave the message schedule on the stack */
 }
 
 #else /* SHA2_UNROLL_TRANSFORM */
@@ -858,6 +859,7 @@ void sha256_Transform(const sha2_word32* state_in, const sha2_word32* data, sha2
 
 	/* Clean up */
 	a = b = c = d = e = f = g = h = T1 = T2 = 0;
+	memzero(W256, sizeof(W256));   /* do not leave the message schedule on the stack */
 }
 
 #endif /* SHA2_UNROLL_TRANSFORM */
@@ -1092,6 +1094,7 @@ void sha512_Transform(const sha2_word64* state_in, const sha2_word64* data, sha2
 
 	/* Clean up */
 	a = b = c = d = e = f = g = h = T1 = 0;
+	memzero(W512, sizeof(W512));   /* do not leave the message schedule on the stack */
 }
 
 #else /* SHA2_UNROLL_TRANSFORM */
@@ -1163,6 +1166,7 @@ void sha512_Transform(const sha2_word64* state_in, const sha2_word64* data, sha2
 
 	/* Clean up */
 	a = b = c = d = e = f = g = h = T1 = T2 = 0;
+	memzero(W512, sizeof(W512));   /* do not leave the message schedule on the stack */
 }
 
 #endif /* SHA2_UNROLL_TRANSFORM */
