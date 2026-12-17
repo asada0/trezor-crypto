@@ -47,7 +47,19 @@ static const int8_t charset_rev[128] = {
      1,  0,  3, 16, 11, 28, 12, 14,  6,  4,  2, -1, -1, -1, -1, -1
 };
 
+/* 2026-12-17（hq#269）: BIP-350。版 0 は bech32（終わりの定数 1）、版 1 以上（Taproot 等）は bech32m（0x2bc830a3）。
+ *   前は全部 bech32 で、Taproot の宛先・受け取りの住所を他のウォレットと違う字で出していた */
+#define BECH32_CONST  1u
+#define BECH32M_CONST 0x2bc830a3u
+
+static int bech32_encode_const(char *output, const char *hrp, const uint8_t *data, size_t data_len, uint32_t final_const);
+static int bech32_decode_chk(char* hrp, uint8_t *data, size_t *data_len, const char *input, uint32_t *chk_out);
+
 int bech32_encode(char *output, const char *hrp, const uint8_t *data, size_t data_len) {
+    return bech32_encode_const(output, hrp, data, data_len, BECH32_CONST);
+}
+
+static int bech32_encode_const(char *output, const char *hrp, const uint8_t *data, size_t data_len, uint32_t final_const) {
     uint32_t chk = 1;
     size_t i = 0;
     while (hrp[i] != 0) {
@@ -75,7 +87,7 @@ int bech32_encode(char *output, const char *hrp, const uint8_t *data, size_t dat
     for (i = 0; i < 6; ++i) {
         chk = bech32_polymod_step(chk);
     }
-    chk ^= 1;
+    chk ^= final_const;
     for (i = 0; i < 6; ++i) {
         *(output++) = charset[(chk >> ((5 - i) * 5)) & 0x1f];
     }
@@ -84,6 +96,12 @@ int bech32_encode(char *output, const char *hrp, const uint8_t *data, size_t dat
 }
 
 int bech32_decode(char* hrp, uint8_t *data, size_t *data_len, const char *input) {
+    uint32_t chk = 0;
+    return bech32_decode_chk(hrp, data, data_len, input, &chk) && chk == BECH32_CONST;
+}
+
+/* 形が正しければ 1 を返し、終わりの定数（bech32 なら 1、bech32m なら 0x2bc830a3）を *chk_out に置く */
+static int bech32_decode_chk(char* hrp, uint8_t *data, size_t *data_len, const char *input, uint32_t *chk_out) {
     uint32_t chk = 1;
     size_t i;
     size_t input_len = strlen(input);
@@ -137,7 +155,8 @@ int bech32_decode(char* hrp, uint8_t *data, size_t *data_len, const char *input)
     if (have_lower && have_upper) {
         return 0;
     }
-    return chk == 1;
+    *chk_out = chk;
+    return 1;
 }
 
 static int convert_bits(uint8_t* out, size_t* outlen, int outbits, const uint8_t* in, size_t inlen, int inbits, int pad) {
@@ -171,14 +190,15 @@ int segwit_addr_encode(char *output, const char *hrp, int witver, const uint8_t 
     data[0] = witver;
     convert_bits(data + 1, &datalen, 5, witprog, witprog_len, 8, 1);
     ++datalen;
-    return bech32_encode(output, hrp, data, datalen);
+    return bech32_encode_const(output, hrp, data, datalen, witver == 0 ? BECH32_CONST : BECH32M_CONST);
 }
 
 int segwit_addr_decode(int* witver, uint8_t* witdata, size_t* witdata_len, const char* hrp, const char* addr) {
     uint8_t data[84];
     char hrp_actual[84];
     size_t data_len;
-    if (!bech32_decode(hrp_actual, data, &data_len, addr)) return 0;
+    uint32_t chk = 0;
+    if (!bech32_decode_chk(hrp_actual, data, &data_len, addr, &chk)) return 0;
     if (data_len == 0 || data_len > 65) return 0;
     if (strncmp(hrp, hrp_actual, 84) != 0) return 0;
     if (data[0] > 16) return 0;
@@ -186,6 +206,8 @@ int segwit_addr_decode(int* witver, uint8_t* witdata, size_t* witdata_len, const
     if (!convert_bits(witdata, witdata_len, 8, data + 1, data_len - 1, 5, 0)) return 0;
     if (*witdata_len < 2 || *witdata_len > 40) return 0;
     if (data[0] == 0 && *witdata_len != 20 && *witdata_len != 32) return 0;
+    /* BIP-350: 版 0 は bech32 だけ、版 1 以上は bech32m だけを受ける */
+    if (chk != (data[0] == 0 ? BECH32_CONST : BECH32M_CONST)) return 0;
     *witver = data[0];
     return 1;
 }
